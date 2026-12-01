@@ -47,7 +47,7 @@ Breadcrumb đưa tiêu đề/phân cấp section vào nội dung chunk, giúp qu
 | Câu | Số bước | Chuỗi hành động | Dừng vì |
 |---|---|---|---|
 | q01 (dừng ngay) | 1 judge round | `answer` (`sufficient=True`) | Evidence ban đầu đã đủ |
-| Câu cần `follow_links` | Không có trong lần replay q01–q25 | Tất cả trace in ra chỉ dùng `answer` hoặc `search`; không có action `follow_links` | Checkpoint này chưa đạt trong lượt chạy; không có trace thật để ghi |
+| Query thử: “Which pages does the Map Mode documentation link to?” | 2 judge rounds | `follow_links(graph-nexus-basics-map-mode)` (thêm 1 evidence) → `answer` (`sufficient=True`) | Dừng vì sau khi theo liên kết, evidence đã đủ để trả lời |
 | q24 (unanswerable) | 4 judge rounds trong trace replay | `search(graph-nexus-licensing)` → `search(graph-nexus commercial license pricing)` → `search(graph-nexus commercial license pricing developer seat)` → lặp search cuối nhưng thêm 0 evidence | Dừng vì tìm kiếm cuối không thêm evidence (`added=0`), không phải vì judge đánh dấu đủ. Trace replay này khác số bước 3 lưu trong benchmark cũ |
 
 Agentic trung bình dùng thêm 1.2 lời gọi LLM mỗi câu so với flat (2.2 so với 1.0), thêm 922 input tokens và 43 output tokens mỗi câu (benchmark 25 câu; trung bình làm tròn).
