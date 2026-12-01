@@ -46,9 +46,9 @@ Breadcrumb đưa tiêu đề/phân cấp section vào nội dung chunk, giúp qu
 
 | Câu | Số bước | Chuỗi hành động | Dừng vì |
 |---|---|---|---|
-| q01 (ví dụ một vòng) | 1 judge round trong kết quả đã lưu | Trace hành động không được ghi vào `bench_results.jsonl`; theo thiết kế, bắt đầu bằng `search(question)` | Không thể xác định verdict cuối chỉ từ benchmark artifact |
-| Câu cần `follow_links` | Chưa xác định được từ log | `bench_results.jsonl` chỉ lưu `steps`, không lưu `trace`/action/arg | Cần chạy lại `python -m kb.agentic_rag "<câu hỏi>"` để xem trace |
-| q24 | 3 judge rounds | Action sequence không được lưu trong benchmark | `bench_results.jsonl` không lưu cờ `sufficient` cuối; score 1.0 là judge kết quả, không chứng minh điều kiện dừng của controller |
+| q01 (dừng ngay) | 1 judge round | `answer` (`sufficient=True`) | Evidence ban đầu đã đủ |
+| Câu cần `follow_links` | Không có trong lần replay q01–q25 | Tất cả trace in ra chỉ dùng `answer` hoặc `search`; không có action `follow_links` | Checkpoint này chưa đạt trong lượt chạy; không có trace thật để ghi |
+| q24 (unanswerable) | 4 judge rounds trong trace replay | `search(graph-nexus-licensing)` → `search(graph-nexus commercial license pricing)` → `search(graph-nexus commercial license pricing developer seat)` → lặp search cuối nhưng thêm 0 evidence | Dừng vì tìm kiếm cuối không thêm evidence (`added=0`), không phải vì judge đánh dấu đủ. Trace replay này khác số bước 3 lưu trong benchmark cũ |
 
 Agentic trung bình dùng thêm 1.2 lời gọi LLM mỗi câu so với flat (2.2 so với 1.0), thêm 922 input tokens và 43 output tokens mỗi câu (benchmark 25 câu; trung bình làm tròn).
 
