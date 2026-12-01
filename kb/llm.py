@@ -29,6 +29,22 @@ from . import config
 _CACHE_FILE = config.CACHE_DIR / "llm_cache.jsonl"
 _lock = threading.Lock()
 _cache: dict[str, dict] | None = None
+_request_lock = threading.Lock()
+_last_request_start = 0.0
+
+
+def _pace_request() -> None:
+    """Keep OpenAI-compatible requests below a provider's RPM limit when configured."""
+    global _last_request_start
+    interval = max(0.0, float(os.getenv("LLM_MIN_REQUEST_INTERVAL", "0")))
+    if interval == 0:
+        return
+    with _request_lock:
+        now = time.monotonic()
+        delay = interval - (now - _last_request_start)
+        if delay > 0:
+            time.sleep(delay)
+        _last_request_start = time.monotonic()
 
 
 @dataclass
@@ -250,6 +266,8 @@ def chat(prompt: str, system: str = "You are a helpful assistant.", tier: str = 
     t0 = time.time()
     for attempt in range(4):
         try:
+            if provider == "openai":
+                _pace_request()
             text, tin, tout = fn(model, system, prompt, max_tokens)
             break
         except Exception as exc:  # retry transient errors with backoff
