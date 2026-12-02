@@ -42,6 +42,8 @@ Nhận xét: corpus có 110 trang nhưng độ dài rất lệch nhau, từ 105 
 
 Breadcrumb đưa tiêu đề/phân cấp section vào nội dung chunk, giúp query khớp tên chủ đề dù đoạn gốc không nhắc lại tên trang. Tokenizer tách tên dotted API và `camelCase` thành từ nhỏ hơn (ví dụ `GraphNexus.webGLSupport` thành `graph`, `nexus`, `web`, `gl`, `support`), nên truy vấn chỉ chứa một phần tên vẫn có thể khớp BM25.
 
+Giới hạn chunking: 24/808 heading chunks dài hơn `max_chars=2000`; chunk dài nhất là 3,577 ký tự vì có đoạn văn dài không được tách bởi dòng trống. Benchmark bên dưới được chạy với implementation và corpus chunk hiện tại.
+
 ## 3. Agentic loop
 
 | Câu | Số bước | Chuỗi hành động | Dừng vì |
@@ -95,8 +97,10 @@ Dán bảng chính từ `out/benchmark.md`:
 
 1. Theo bảng theo loại câu, flat và agentic đạt 100% ở `multi_hop` và `aggregation`; hybrid đạt 100% ở `cross_component` (flat/agentic/wiki/graph đạt 67%). Ở q10, hybrid được 1.0 còn flat 0.0; ở q11 flat và hybrid 1.0 trong khi graph/wiki 0.5.
 2. Recall không bảo đảm accuracy: q11 wiki và graph đều có gold-page recall 100%, nhưng điểm answer chỉ 0.5; tìm đúng trang vẫn có thể bỏ sót hoặc trình bày sai mâu thuẫn trong câu trả lời.
-3. Chi phí benchmark được ghi là 0 USD/1M token cho model local, nên không thể suy ra hòa vốn tiền thực. Theo token/query, wiki dùng nhiều hơn flat 296 input tokens nhưng ít hơn 52 output tokens; graph dùng nhiều hơn 1,532 input tokens và ít hơn 12 output tokens. Cần giá input/output thật và số query dự kiến để tính hòa vốn tiền có ý nghĩa.
+3. Với giá local 0 USD/1M token, không thể tính hòa vốn tiền. Theo tổng token/query, wiki dùng 1,424 so với flat 1,180; graph dùng 2,700 so với flat 1,180. Cả hai đều không tiết kiệm tổng token mỗi câu hỏi, nên không có điểm hòa vốn theo tổng token; kết luận theo USD cần giá input/output thật của provider.
 4. Đối chiếu độc lập các câu q01, q02, q03, q05, q08 với expected và nội dung trang nguồn: 5/5 câu trả lời flat nêu đúng các ý chính mà judge chấm. Đây là lượt rà hỗ trợ bằng công cụ; người nộp nên tự đọc lại 5 câu trước khi nộp. Judge dùng cùng model `lab-gemma3:4b-ctx8192` với generator nên có thể thiên lệch theo cách diễn đạt/kiến thức của model.
+
+Bootstrap paired trên điểm 25 câu (1,000 lần lấy mẫu lại, seed 17): chênh lệch accuracy `hybrid − flat` là 0 điểm %, CI 95% [−8, 10]; `graph − flat` là −6 điểm %, [−18, 6]; `wiki − flat` là −12 điểm %, [−24, 2]; `agentic − flat` là −4 điểm %, [−16, 8]. Cả bốn khoảng đều chứa 0, nên mẫu 25 câu này chưa cho bằng chứng rõ về khác biệt accuracy so với flat.
 
 Giới hạn: 25 câu, một bộ corpus giả lập và một lần chạy benchmark; giá token đặt 0/0 để phản ánh model local, không phải giá API thương mại. Judge dùng cùng model với generator. Log benchmark lưu số vòng agentic nhưng không lưu trace hành động, nên một số mục trace không thể tái dựng sau lần chạy.
 
